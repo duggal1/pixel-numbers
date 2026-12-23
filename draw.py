@@ -1,8 +1,8 @@
-"""Draws the charts from data/. One square is always the time today's version takes."""
+"""Draws the charts from data/. For the times, one square is what today's version takes."""
 import csv, pathlib, statistics as st
 
 here = pathlib.Path(__file__).parent
-ROWS = [("untouched-export", "Export ten untouched minutes", "seconds"), ("one-hour-edit", "Duck the music under a voice", "ms"), ("search", "Search for a word nobody said", "ms"), ("first-release-and-today", "Plan the camera", "ms")]
+ROWS = [("one-hour-edit", "Duck the music under a voice", "ms"), ("search", "Search for a word nobody said", "ms"), ("first-release-and-today", "Plan the camera", "ms")]
 S, G, W = 9, 3, 1000
 
 
@@ -11,6 +11,16 @@ def text(x, y, words, size=17, fill="#737373", anchor="start"):
 
 
 out, y = [], 0
+# What it hid. One square is one private thing: blue was hidden before too, the light ones are new, the empty ones were missed.
+hid = {}
+for r in csv.DictReader((here / "data/private.csv").open()): hid.setdefault(r["version"], []).append(r["hidden"] == "yes")
+(was, now), total = (sum(v) for v in hid.values()), len(next(iter(hid.values())))
+out += [text(0, y + 20, "Hide what is private", 19, "#8a8a8a"), text(W, y + 34, f"{now} of {total}", 46, "#0a84ff", "end"), text(W, y + 60, f"{was} before", 16, "#8a8a8a", "end")]
+for i in range(total):
+    cx, cy = (i % 60) * (S + G), y + 38 + i // 60 * (S + G)
+    look = 'fill="#0a84ff"' if i < was else 'fill="#7cc0ff"' if i < now else 'fill="none" stroke="#9ca3af"'
+    out.append(f'<rect x="{cx}" y="{cy}" width="{S}" height="{S}" {look}/>')
+y += 38 + -(-total // 60) * (S + G) + 40
 for file, title, unit in ROWS:
     rows = list(csv.DictReader((here / "data" / f"{file}.csv").open()))
     first = rows[0]["what"]
@@ -25,4 +35,4 @@ for file, title, unit in ROWS:
         cx, cy = (i % 60) * (S + G), y + 38 + i // 60 * (S + G)
         out.append(f'<rect x="{cx}" y="{cy}" width="{S}" height="{S}" fill="{"#0a84ff" if i == 0 else "#9ca3af"}" opacity="{1 if i == 0 else .45}"/>')
     y += 38 + max(2, -(-n // 60)) * (S + G) + 40
-(here / "media/numbers.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {y - 30}" role="img" aria-label="Before and after, for four jobs in Pixel">{"".join(out)}</svg>\n')
+(here / "media/numbers.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {y - 30}" role="img" aria-label="What Pixel hid, and before and after for three jobs">{"".join(out)}</svg>\n')
